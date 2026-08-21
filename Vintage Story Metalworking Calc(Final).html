@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vintage Story Smelting Calculator</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body { background-color: #121318; color: #ffffff; display: flex; justify-content: center; padding: 20px; margin: 0; }
+    .calculator { background-color: #1b1c23; border-radius: 12px; width: 100%; max-width: 650px; padding: 24px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
+    
+    /* Top Nav */
+    .nav-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    .alloy-selector { display: flex; background: #252732; border-radius: 20px; padding: 4px; gap: 4px; }
+    .alloy-btn { background: #3b82f6; border: none; color: #ffffff; padding: 8px 16px; border-radius: 16px; cursor: pointer; font-weight: 600; transition: all 0.2s; }
+    .status-badge { background: #132e23; color: #22c55e; border: 1px solid #1c5332; padding: 6px 12px; border-radius: 16px; font-size: 0.85rem; font-weight: 600; }
+    
+    /* Crucible Visualizer */
+    .crucible-container { display: flex; flex-direction: column; align-items: center; margin-bottom: 24px; position: relative; }
+    .crucible { width: 180px; height: 160px; clip-path: polygon(0 0, 100% 0, 80% 100%, 20% 100%); display: flex; flex-direction: column-reverse; background: #2e313d; overflow: hidden; border-radius: 0 0 8px 8px; }
+    .crucible-layer { width: 100%; transition: height 0.3s; }
+    .crucible-base { width: 190px; border-bottom: 2px dashed #343846; margin-top: 10px; display: flex; justify-content: center; gap: 12px; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; transform: translateY(6px); }
+
+    /* Crucible Labels - Widened wrapper to prevent text overlap */
+    .crucible-wrapper { position: relative; width: 460px; max-width: 100%; height: 170px; display: flex; justify-content: center; }
+    .label-line { position: absolute; font-size: 0.85rem; font-weight: 600; color: #e2e8f0; display: flex; align-items: center; gap: 6px; }
+    .label-line::after { content: ""; display: inline-block; width: 30px; border-top: 1px dashed #64748b; }
+    .label-left { left: 0; flex-direction: row; }
+    .label-right { right: 0; flex-direction: row-reverse; }
+
+    /* Metrics display */
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; text-align: center; margin-bottom: 24px; border-top: 1px solid #282a36; padding-top: 16px; }
+    .metric-title { font-size: 0.8rem; color: #8b92a5; margin-bottom: 4px; }
+    .metric-value { font-size: 1.1rem; font-weight: 700; }
+    .match-perfect { color: #22c55e; }
+
+    /* Inputs Section */
+    .input-row { display: flex; gap: 16px; margin-bottom: 20px; }
+    .input-group { flex: 1; }
+    .input-label { font-size: 0.85rem; color: #a0a5b5; margin-bottom: 8px; display: block; }
+    .number-input { width: 100%; background: #252732; border: 1px solid #343846; border-radius: 6px; color: white; padding: 8px 12px; text-align: right; font-size: 1rem; }
+
+    /* Sliders */
+    .sliders-header { font-size: 0.9rem; font-weight: 600; margin-bottom: 12px; color: #e2e8f0; }
+    .slider-card { background: #22242f; border-radius: 8px; padding: 14px; margin-bottom: 12px; }
+    .slider-top { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 600; margin-bottom: 8px; }
+    .slider-target { color: #8b92a5; font-size: 0.8rem; font-weight: normal; }
+    .range-slider { width: 100%; accent-color: #3b82f6; cursor: pointer; }
+    .slider-bottom { display: flex; justify-content: space-between; margin-top: 8px; font-size: 0.85rem; color: #8b92a5; }
+    .count-val { color: #ffffff; font-weight: 600; }
+
+    /* Recipe Table */
+    .table-section { margin-top: 8px; }
+    .table-wrap { overflow-x: auto; border: 1px solid #282a36; border-radius: 8px; }
+    #recipeTable { width: 100%; border-collapse: collapse; min-width: 620px; font-size: 0.82rem; }
+    #recipeTable th, #recipeTable td {
+      padding: 9px 8px;
+      border-bottom: 1px solid #2b2e3a;
+      text-align: center;
+      white-space: nowrap;
+    }
+    #recipeTable th { background: #252732; color: #e2e8f0; font-weight: 700; position: sticky; top: 0; }
+    #recipeTable td { color: #cbd5e1; }
+    #recipeTable tr:last-child td { border-bottom: none; }
+    #recipeTable tr:hover td { background: #20222b; }
+    #recipeTable .highlight { font-weight: 700; color: #fff; }
+    #recipeTable .percent { color: #8b92a5; }
+
+    .material-menu { display:none; background:#181920; border:1px solid #343846; border-radius:10px; padding:14px; margin:-10px 0 18px; }
+    .material-menu.open { display:block; }
+    .menu-group { margin-bottom:12px; }
+    .menu-group:last-child { margin-bottom:0; }
+    .menu-group strong { display:block; color:#e2e8f0; margin-bottom:7px; font-size:.82rem; }
+    .menu-item { background:#252732; border:1px solid #343846; color:#cbd5e1; border-radius:6px; padding:7px 9px; margin:3px; cursor:pointer; font-size:.78rem; }
+    .menu-item:hover { background:#303342; color:#fff; }
+    .material-info { background:#181920; border-radius:8px; padding:12px 14px; margin-bottom:18px; display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+    .info-label { color:#8b92a5; font-size:.72rem; }
+    .info-value { color:#fff; font-weight:700; margin-top:3px; }
+    @media(max-width:600px){ .material-info{grid-template-columns:1fr 1fr;} }
+  </style>
+</head>
+<body>
+
+<div class="calculator">
+  <!-- Alloy Navigation -->
+  <div class="nav-bar">
+    <div class="alloy-selector">
+      <button class="alloy-btn" id="selectedMetalBtn" onclick="toggleMaterialMenu()">Tin Bronze ▾</button>
+    </div>
+    <div class="status-badge" id="statusBadge">Valid Recipe Ratio</div>
+  </div>
+
+  <div id="materialMenu" class="material-menu">
+    <div class="menu-group"><strong>Pure Metals</strong><div id="pureMetalButtons"></div></div>
+    <div class="menu-group"><strong>Castable Alloys</strong><div id="alloyButtons"></div></div>
+  </div>
+
+  <!-- Material Info -->
+  <div class="material-info" id="materialInfo"></div>
+
+  <!-- Crucible Visualizer -->
+  <div class="crucible-container">
+    <div class="crucible-wrapper">
+      <div id="labelsContainer"></div>
+      <div class="crucible" id="crucibleLayers"></div>
+    </div>
+    <div class="crucible-base">
+      <span class="dot" style="background:#ca8a04;"></span>
+      <span class="dot" style="background:#dc2626;"></span>
+      <span class="dot" style="background:#ca8a04;"></span>
+    </div>
+  </div>
+
+  <!-- Metrics Summary -->
+  <div class="metrics-grid">
+    <div>
+      <div class="metric-title">Total Weight</div>
+      <div class="metric-value" id="totalWeight">20 Nuggets</div>
+    </div>
+    <div>
+      <div class="metric-title">Yield Count</div>
+      <div class="metric-value" id="yieldCount">1.00 Ingots</div>
+    </div>
+    <div>
+      <div class="metric-title">Recipe Match</div>
+      <div class="metric-value match-perfect" id="recipeMatch">100% Perfect</div>
+    </div>
+  </div>
+
+  <!-- Quantity Input -->
+  <div class="input-row">
+    <div class="input-group">
+      <label class="input-label">Desired Output Quantity (Ingots)</label>
+      <input type="number" class="number-input" id="outputQty" value="1" min="1" step="1" oninput="calculate()">
+    </div>
+  </div>
+
+  <!-- Sliders Header -->
+  <div class="sliders-header">
+    Fine-tune Ingredient Ratios (%)
+    <span id="ratioTotal" style="float:right; color:#22c55e;">Total: 100.0%</span>
+  </div>
+  
+  <!-- Sliders Container -->
+  <div id="slidersContainer"></div>
+
+  <!-- Optimized Recipe Table -->
+  <div class="table-section">
+    <div class="sliders-header">
+      Optimized Recipes (1–10 Ingots)
+      <span id="tableStrategy" style="float:right; color:#8b92a5; font-size:0.8rem; font-weight:normal;"></span>
+    </div>
+    <div class="table-wrap">
+      <table id="recipeTable"></table>
+    </div>
+  </div>
+</div>
+
+<script>
+  const materials = {
+    tin: { name:'Tin', type:'pure', temp:232, ingredients:[{name:'Tin',color:'#94a3b8',min:100,max:100,default:100}] },
+    bismuth: { name:'Bismuth', type:'pure', temp:271, ingredients:[{name:'Bismuth',color:'#8b5cf6',min:100,max:100,default:100}] },
+    lead: { name:'Lead', type:'pure', temp:327, ingredients:[{name:'Lead',color:'#64748b',min:100,max:100,default:100}] },
+    zinc: { name:'Zinc', type:'pure', temp:419, ingredients:[{name:'Zinc',color:'#cbd5e1',min:100,max:100,default:100}] },
+    silver: { name:'Silver', type:'pure', temp:961, ingredients:[{name:'Silver',color:'#e2e8f0',min:100,max:100,default:100}] },
+    gold: { name:'Gold', type:'pure', temp:1063, ingredients:[{name:'Gold',color:'#eab308',min:100,max:100,default:100}] },
+    copper: { name:'Copper', type:'pure', temp:1084, ingredients:[{name:'Copper',color:'#c85a32',min:100,max:100,default:100}] },
+    nickel: { name:'Nickel', type:'pure', temp:1325, ingredients:[{name:'Nickel',color:'#94a3b8',min:100,max:100,default:100}] },
+
+    leadSolder: { name:'Lead Solder', type:'alloy', temp:327, strategy:'Flexible 45–55% Lead / 45–55% Tin', ingredients:[
+      {name:'Lead',color:'#64748b',min:45,max:55,default:50},{name:'Tin',color:'#94a3b8',min:45,max:55,default:50}] },
+    silverSolder: { name:'Silver Solder', type:'alloy', temp:758, strategy:'Flexible 40–50% Silver / 50–60% Tin', ingredients:[
+      {name:'Silver',color:'#e2e8f0',min:40,max:50,default:45},{name:'Tin',color:'#94a3b8',min:50,max:60,default:55}] },
+    bismuthBronze: { name:'Bismuth Bronze', type:'alloy', temp:850, strategy:'Standard 60% Cu / 20% Zn / 20% Bi', ingredients:[
+      {name:'Copper',color:'#c85a32',min:50,max:70,default:60},{name:'Zinc',color:'#cbd5e1',min:20,max:30,default:20},{name:'Bismuth',color:'#8b5cf6',min:10,max:20,default:20}] },
+    molybdochalkos: { name:'Molybdochalkos', type:'alloy', temp:902, strategy:'Fixed 90% Lead / 10% Copper', ingredients:[
+      {name:'Lead',color:'#64748b',min:88,max:92,default:90},{name:'Copper',color:'#c85a32',min:8,max:12,default:10}] },
+    brass: { name:'Brass', type:'alloy', temp:920, strategy:'Flexible 60–70% Copper / 30–40% Zinc', ingredients:[
+      {name:'Copper',color:'#c85a32',min:60,max:70,default:65},{name:'Zinc',color:'#cbd5e1',min:30,max:40,default:35}] },
+    tinBronze: { name:'Tin Bronze', type:'alloy', temp:950, strategy:'Minimum Tin (8% whenever whole nuggets allow)', ingredients:[
+      {name:'Copper',color:'#c85a32',min:88,max:92,default:90},{name:'Tin',color:'#94a3b8',min:8,max:12,default:10}] },
+    electrum: { name:'Electrum', type:'alloy', temp:1010, strategy:'Flexible 40–60% Gold / 40–60% Silver', ingredients:[
+      {name:'Gold',color:'#eab308',min:40,max:60,default:50},{name:'Silver',color:'#e2e8f0',min:40,max:60,default:50}] },
+    blackBronze: { name:'Black Bronze', type:'alloy', temp:1020, strategy:'Flexible 68–84% Copper / 8–16% Gold / 8–16% Silver', ingredients:[
+      {name:'Copper',color:'#c85a32',min:68,max:84,default:70},{name:'Gold',color:'#eab308',min:8,max:16,default:15},{name:'Silver',color:'#e2e8f0',min:8,max:16,default:15}] },
+    cupronickel: { name:'Cupronickel', type:'alloy', temp:1171, strategy:'Flexible 65–75% Copper / 25–35% Nickel', ingredients:[
+      {name:'Copper',color:'#c85a32',min:65,max:75,default:70},{name:'Nickel',color:'#94a3b8',min:25,max:35,default:30}] }
+  };
+
+  const groups = {
+    pure: ['tin','bismuth','lead','zinc','silver','gold','copper','nickel'],
+    alloy: ['leadSolder','silverSolder','bismuthBronze','molybdochalkos','brass','tinBronze','electrum','blackBronze','cupronickel']
+  };
+
+  let currentMaterial = 'tinBronze';
+  let ratios = {};
+
+  function getDefaults(key) {
+    const defs={};
+    materials[key].ingredients.forEach(i=>defs[i.name]=i.default);
+    return defs;
+  }
+
+  function selectMaterial(key) {
+    currentMaterial = key;
+    ratios = getDefaults(key);
+    document.getElementById('selectedMetalBtn').innerText = `${materials[key].name} ▾`;
+    document.getElementById('materialMenu').classList.remove('open');
+    renderMaterialInfo(); 
+    renderSliders(); 
+    calculate();
+  }
+
+  function toggleMaterialMenu(){ document.getElementById('materialMenu').classList.toggle('open'); }
+
+  function populateMenu(){
+    for(const [group, id] of [['pure','pureMetalButtons'],['alloy','alloyButtons']]){
+      document.getElementById(id).innerHTML = groups[group].map(k => `<button class="menu-item" onclick="selectMaterial('${k}')">${materials[k].name}</button>`).join('');
+    }
+  }
+
+  function renderMaterialInfo(){
+    const m = materials[currentMaterial];
+    document.getElementById('materialInfo').innerHTML = `
+      <div><div class="info-label">Material</div><div class="info-value">${m.name}</div></div>
+      <div><div class="info-label">Smelting Temp</div><div class="info-value">${m.temp}°C</div></div>
+      <div><div class="info-label">Standard Yield</div><div class="info-value">20 nuggets / ingot</div></div>`;
+  }
+
+  function renderSliders(){
+    const container = document.getElementById('slidersContainer');
+    container.innerHTML = '';
+    const m = materials[currentMaterial];
+    m.ingredients.forEach(ing => {
+      const card = document.createElement('div'); card.className = 'slider-card';
+      card.innerHTML = `<div class="slider-top"><span><span style="color:${ing.color}">●</span> ${ing.name}</span><span class="slider-target">Target: ${ing.min}-${ing.max}% &nbsp;&nbsp; <strong style="color:white" id="val-${ing.name}">${ratios[ing.name].toFixed(1)}%</strong></span></div>
+      <input type="range" class="range-slider" min="${ing.min}" max="${ing.max}" step="0.5" value="${ratios[ing.name]}" oninput="updateRatio('${ing.name}',this.value)">
+      <div class="slider-bottom"><span>Required count:</span><span class="count-val" id="count-${ing.name}">0 nuggets</span></div>`;
+      container.appendChild(card);
+    });
+  }
+
+  function updateRatio(name, val){ ratios[name] = parseFloat(val); document.getElementById(`val-${name}`).innerText = `${parseFloat(val).toFixed(1)}%`; calculate(); }
+
+  function findBestRecipe(key, total){
+    const ingredients = materials[key].ingredients; let best = null;
+    function evaluate(c){
+      let score = [];
+      if(key === 'tinBronze') score = [c.Tin, -c.Copper];
+      else if(key === 'blackBronze') score = [c.Gold, c.Silver, -c.Copper];
+      else if(key === 'bismuthBronze') score = [Math.abs(c.Copper/total*100-60), Math.abs(c.Zinc/total*100-20), Math.abs(c.Bismuth/total*100-20)];
+      else { const target = {}; ingredients.forEach(i => target[i.name] = i.default); score = ingredients.map(i => Math.abs(c[i.name]/total*100 - target[i.name])); }
+      if(!best || score.some((v,i) => v < best.score[i])) best = {counts:{...c}, score};
+    }
+    function search(idx, c, remaining){
+      if(idx === ingredients.length - 1){ const i = ingredients[idx], lo = Math.ceil(i.min/100*total - 1e-9), hi = Math.floor(i.max/100*total + 1e-9); if(remaining >= lo && remaining <= hi){ c[i.name] = remaining; evaluate(c); } return; }
+      const i = ingredients[idx], lo = Math.ceil(i.min/100*total - 1e-9), hi = Math.floor(i.max/100*total + 1e-9);
+      for(let n = lo; n <= hi && n <= remaining; n++){ c[i.name] = n; search(idx + 1, c, remaining - n); } delete c[i.name];
+    }
+    search(0, {}, total); return best ? best.counts : null;
+  }
+
+  function fmtPct(v){ return `${v.toFixed(v % 1 === 0 ? 0 : 1)}%`; }
+
+  function renderRecipeTable(){
+    const table = document.getElementById('recipeTable'), m = materials[currentMaterial];
+    document.getElementById('tableStrategy').innerText = m.type === 'pure' ? '20 nuggets per ingot' : m.strategy;
+    const ing = m.ingredients;
+    let h = `<thead><tr><th>Ingots</th><th>Total</th>${ing.map(i => `<th>${i.name}</th>`).join('')}<th>Real %</th></tr></thead><tbody>`;
+    for(let n = 1; n <= 10; n++){
+      const total = n * 20, c = findBestRecipe(currentMaterial, total); 
+      if(!c){ h += `<tr><td>${n}</td><td>${total}</td><td colspan="${ing.length+1}">No whole-nugget recipe fits.</td></tr>`; continue; }
+      h += `<tr><td class="highlight">${n}</td><td>${total}</td>${ing.map(i => `<td>${c[i.name]}</td>`).join('')}<td class="percent">${ing.map(i => fmtPct(c[i.name]/total*100)).join(' / ')}</td></tr>`;
+    }
+    table.innerHTML = h + '</tbody>';
+  }
+
+  function calculate(){
+    const m = materials[currentMaterial], input = parseFloat(document.getElementById('outputQty').value), qty = Math.max(1, Number.isFinite(input) ? input : 1);
+    if(input !== qty) document.getElementById('outputQty').value = qty;
+    
+    const total = Math.ceil(qty * 20);
+    const crucible = document.getElementById('crucibleLayers'), labels = document.getElementById('labelsContainer'); 
+    crucible.innerHTML = ''; labels.innerHTML = '';
+
+    const sum = m.ingredients.reduce((a,i) => a + ratios[i.name], 0), diff = sum - 100, perfect = Math.abs(diff) < 0.001;
+    document.getElementById('ratioTotal').innerText = `Total: ${sum.toFixed(1)}%`;
+    document.getElementById('ratioTotal').style.color = perfect ? '#22c55e' : '#f59e0b';
+    
+    const badge = document.getElementById('statusBadge'), match = document.getElementById('recipeMatch');
+    if(perfect){
+      match.innerText = '100% Perfect'; match.className = 'metric-value match-perfect'; match.style.color = '';
+      badge.innerText = 'Valid Recipe Ratio'; badge.style.backgroundColor = '#132e23'; badge.style.color = '#22c55e';
+    } else {
+      const a = Math.abs(diff).toFixed(1), d = diff > 0 ? 'Over' : 'Under';
+      match.innerText = `${a}% ${d}`; match.className = 'metric-value'; match.style.color = '#f59e0b';
+      badge.innerText = `Invalid Ratio (${a}% ${d})`; badge.style.backgroundColor = '#3a2810'; badge.style.color = '#f59e0b';
+    }
+
+    m.ingredients.forEach((ing, index) => {
+      const exact = ratios[ing.name] / 100 * total, count = Math.round(exact);
+      document.getElementById(`count-${ing.name}`).innerText = `${count} nuggets${Math.abs(exact - count) > 0.001 ? ` (${exact.toFixed(1)} exact)` : ''}`;
+      
+      const layer = document.createElement('div'); 
+      layer.className = 'crucible-layer'; 
+      layer.style.height = sum > 0 ? `${ratios[ing.name] / sum * 100}%` : '0%'; 
+      layer.style.backgroundColor = ing.color; 
+      crucible.appendChild(layer);
+
+      const line = document.createElement('div'); 
+      line.className = `label-line ${index % 2 === 0 ? 'label-left' : 'label-right'}`; 
+      line.style.top = `${20 + index * 45}px`; 
+      line.innerHTML = `<span>${ing.name}: ${ratios[ing.name].toFixed(1)}%</span>`; 
+      labels.appendChild(line);
+    });
+
+    document.getElementById('totalWeight').innerText = `${total} Nuggets`;
+    document.getElementById('yieldCount').innerText = `${(total / 20).toFixed(2)} Ingots`;
+    renderRecipeTable();
+  }
+
+  populateMenu(); 
+  selectMaterial('tinBronze');
+</script>
+
+</body>
+</html>
